@@ -6,26 +6,26 @@
 <style>
 :root{--bg:#101010;--panel:#191919;--panel2:#252525;--text:#f5f5f5;--muted:#aaa;--green:#18df69;--orange:#ffad42;--yellow:#ffdc32;--pink:#e52be8;--red:#ff5a5f;--line:#303030}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{padding:20px 16px 14px;max-width:900px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font-weight:850;letter-spacing:.6px}.tag{color:#cfcfcf;font-size:12px;border:1px solid #444;border-radius:20px;padding:5px 9px}
-h1{font-size:28px;margin:18px 0 4px}.sub{color:var(--muted);margin:0;font-size:13px}
-main{max-width:900px;margin:auto;padding:0 12px 36px}.toolbar,.player-card,.board-card,.history-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
-h2{font-size:16px;margin:0 0 12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:120px}
+header{padding:14px 12px 10px;max-width:900px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font-weight:850;letter-spacing:.6px}.tag{color:#cfcfcf;font-size:12px;border:1px solid #444;border-radius:20px;padding:5px 9px}
+h1{font-size:24px;margin:12px 0 3px}.sub{color:var(--muted);margin:0;font-size:13px}
+main{max-width:900px;margin:auto;padding:0 10px 24px}.toolbar,.player-card,.board-card,.history-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;margin-bottom:8px}
+h2{font-size:14px;margin:0 0 8px}.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:120px}
 label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.5px}
-input{background:var(--panel2);border:1px solid #444;color:white;border-radius:10px;padding:11px;font:inherit;width:100%;min-width:0}
-button{border:0;border-radius:10px;padding:11px 13px;font-weight:800;font-size:13px;cursor:pointer;color:#111}
+input{background:var(--panel2);border:1px solid #444;color:white;border-radius:10px;padding:8px 9px;font:inherit;width:100%;min-width:0}
+button{border:0;border-radius:10px;padding:8px 10px;font-weight:750;font-size:12px;cursor:pointer;color:#111}
 button:disabled{opacity:.35;cursor:not-allowed}.add{background:#ddd;color:#111}.neutral{background:#444;color:#fff}.show{background:var(--green)}.drop{background:var(--orange)}.mdrop{background:var(--yellow)}.full{background:var(--pink);color:white}.out{background:var(--red);color:white}
-.player-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
-.player-card{position:relative;overflow:hidden}.player-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.player-name{font-size:18px;font-weight:850}.score{font-size:13px;color:#eee;font-weight:750}.score strong{font-size:19px}
-.score-input{font-size:18px;text-align:center;font-weight:800;padding:12px;margin-bottom:9px}
-.actions{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.actions button{padding:11px 3px;font-size:12px;min-width:0}.actions button.selected{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #ffffff35,0 0 14px currentColor;filter:brightness(1.22);transform:translateY(-1px)}
+.player-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:7px}
+.player-card{position:relative;overflow:hidden}.player-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.player-name{font-size:16px;font-weight:850}.score{font-size:13px;color:#eee;font-weight:750}.score strong{font-size:17px}
+.score-input{font-size:18px;text-align:center;font-weight:800;padding:8px;margin-bottom:6px}
+.actions{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.actions button{padding:8px 2px;font-size:11px;min-width:0}.actions button.selected{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #ffffff35,0 0 14px currentColor;filter:brightness(1.22);transform:translateY(-1px)}
 .status{font-size:12px;margin-top:9px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.status.eliminated{color:#ff7377;font-weight:800}
 .card-note{font-size:11px;color:var(--muted);margin:10px 0 0}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:var(--panel2);padding:10px;border-radius:11px}.stat b{display:block;font-size:21px}.stat span{font-size:10px;color:var(--muted)}
-table{width:100%;border-collapse:collapse;min-width:380px}th,td{padding:10px 7px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-size:11px;color:var(--muted)}.table-wrap{overflow:auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:var(--panel2);padding:8px;border-radius:9px}.stat b{display:block;font-size:21px}.stat span{font-size:10px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;min-width:380px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-size:11px;color:var(--muted)}.table-wrap{overflow:auto}
 .history-row{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}.history-row:last-child{border:0}
 .small{font-size:12px;color:var(--muted)}.empty{padding:20px;text-align:center;color:var(--muted)}
 .toolbar button{padding:10px 12px}.toolbar .secondary{background:#333;color:white}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#eee;color:#111;padding:11px 16px;border-radius:12px;font-weight:750;box-shadow:0 5px 25px #0008;display:none;z-index:5}
-@media(max-width:430px){h1{font-size:25px}.player-list{grid-template-columns:1fr}.actions{gap:5px}.actions button{font-size:11px}}
+@media(max-width:430px){h1{font-size:22px}.player-list{grid-template-columns:1fr}.actions{gap:5px}.actions button{font-size:11px}}
 </style></head>
 <body>
 <header><div class="top"><div class="brand">♠ RUMMY SCOREBOARD</div><span class="tag">13 CARDS · 201 POINTS</span></div><h1>Game score</h1><p class="sub">Tap a scoring button for each player. Players are automatically marked OUT after crossing 201 points.</p></header>
