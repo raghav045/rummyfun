@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10251e">
+<title>Rummy Points Tracker</title>
+<style>
+:root{--bg:#f3f6f3;--card:#fff;--ink:#17251f;--muted:#68766f;--green:#176b4a;--green2:#e5f3eb;--red:#b42318;--line:#e3eae5;--shadow:0 8px 28px #183b2810}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(120deg,#10251e,#1d6245);color:white;padding:25px 18px 32px}
+.wrap{max-width:980px;margin:auto;padding:0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:800;letter-spacing:.2px;font-size:18px}.pill{font-size:12px;background:#ffffff20;padding:6px 10px;border-radius:20px}
+h1{font-size:clamp(27px,5vw,38px);line-height:1.1;margin:24px 0 8px}.sub{color:#d2e5da;margin:0}
+main{margin-top:-15px;padding-bottom:45px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:15px;box-shadow:var(--shadow)}
+h2{font-size:17px;margin:0 0 14px}.muted{color:var(--muted)}.small{font-size:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:130px}
+label{font-size:12px;color:var(--muted);font-weight:650}input{width:100%;border:1px solid #d6e0d9;border-radius:10px;padding:11px 12px;font:inherit;color:var(--ink);background:white;min-width:0}
+input:focus{outline:2px solid #9bd1b4;border-color:var(--green)}
+button{border:0;border-radius:10px;padding:11px 15px;font:600 14px system-ui;cursor:pointer;background:var(--green);color:white}
+button.secondary{background:var(--green2);color:var(--green)}button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}button.danger{background:#fff0ef;color:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.players{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.player-chip{background:#f1f6f2;border:1px solid var(--line);border-radius:999px;padding:7px 10px;display:flex;gap:8px;align-items:center;font-size:13px}.player-chip button{padding:0;background:none;color:var(--red);font-size:17px}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:460px}th,td{padding:11px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-size:12px;color:var(--muted);font-weight:700}td{font-variant-numeric:tabular-nums}tr.winner td{background:#f0faf3}.total{font-weight:800}.leader{color:var(--green);font-weight:800}
+.entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:14px 0}.entry-grid .field{min-width:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#f6f9f6;border-radius:12px;padding:12px}.stat strong{display:block;font-size:23px;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.round-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.round-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:10px}.round-item:last-child{border:0}
+.empty{text-align:center;padding:26px;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
+@media(max-width:560px){header{padding-top:18px}.card{padding:15px}.stats{grid-template-columns:repeat(3,1fr)}.stat strong{font-size:19px}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><div class="brand">♠ RUMMY SCORECARD</div><span class="pill">Saved on this device</span></div>
+  <h1>Game night,<br>without the maths.</h1>
+  <p class="sub">Track every round, see live totals and find the table leader.</p>
+</div></header>
+<main class="wrap">
+  <section class="card">
+    <h2>1. Players</h2>
+    <div class="row"><div class="field"><label for="playerName">PLAYER NAME</label><input id="playerName" maxlength="22" placeholder="Enter a name" autocomplete="off"></div><button id="addPlayer">+ Add player</button></div>
+    <div id="players" class="players"></div>
+    <p class="muted small">Add 2–6 players. Remove a player only before recording rounds.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. Enter round points</h2>
+    <p class="muted small">Enter the points each player scored in this round. Use 0 for the round winner. Lower total score is better.</p>
+    <div id="roundInputs" class="entry-grid"><div class="empty">Add players to begin.</div></div>
+    <div class="row"><button id="saveRound" disabled>Save round</button><button class="secondary" id="clearEntry" type="button">Clear entries</button><span class="muted small" id="roundCount"></span></div>
+  </section>
+
+  <section class="card">
+    <div class="round-head"><h2 style="margin:0">3. Live scoreboard</h2><span class="pill" style="background:var(--green2);color:var(--green)" id="roundBadge">0 rounds</span></div>
+    <div class="stats">
+      <div class="stat"><strong id="leaderName">—</strong><span>CURRENT LEADER</span></div>
+      <div class="stat"><strong id="lowestScore">—</strong><span>LOWEST TOTAL</span></div>
+      <div class="stat"><strong id="roundsPlayed">0</strong><span>ROUNDS PLAYED</span></div>
+    </div>
+    <div class="table-wrap" style="margin-top:15px"><table><thead id="scoreHead"></thead><tbody id="scoreBody"></tbody></table></div>
+    <p class="muted small" id="tieNote"></p>
+  </section>
+
+  <section class="card">
+    <div class="round-head"><h2 style="margin:0">Round history</h2><div class="actions"><button class="secondary" id="exportCsv">Export CSV</button><button class="ghost" id="newGame">New game</button></div></div>
+    <div id="history"><div class="empty">Your saved rounds will appear here.</div></div>
+  </section>
+  <footer>Scores are stored in this browser using local storage. Export a CSV to keep a separate copy.</footer>
+</main>
+<script>
+(() => {
+ const $=id=>document.getElementById(id);
+ const KEY='rummy-points-tracker-v1';
+ let state={players:[],rounds:[]};
+ try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Array.isArray(saved.players)&&Array.isArray(saved.rounds))state=saved}catch(e){}
+ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){alert('Could not save in this browser. Please export your scores as CSV.')}};
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const totals=()=>state.players.map((p,i)=>state.rounds.reduce((sum,r)=>sum+(Number(r.scores[i])||0),0));
+ function renderPlayers(){
+   $('players').innerHTML=state.players.length?state.players.map((p,i)=>`<span class="player-chip">${esc(p)} ${state.rounds.length?'':`<button aria-label="Remove ${esc(p)}" data-remove="${i}">×</button>`}</span>`).join(''):'<span class="muted small">No players added yet.</span>';
+   $('players').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{state.players.splice(+b.dataset.remove,1);persist();render()});
+ }
+ function renderInputs(){
+   $('roundInputs').innerHTML=state.players.length?state.players.map((p,i)=>`<div class="field"><label for="score${i}">${esc(p).toUpperCase()}</label><input type="number" min="0" max="10000" step="1" inputmode="numeric" id="score${i}" placeholder="0" value="0"></div>`).join(''):'<div class="empty">Add players to begin.</div>';
+   $('saveRound').disabled=state.players.length<2;
+ }
+ function renderBoard(){
+   const t=totals(),min=t.length?Math.min(...t):null,leaders=state.players.filter((p,i)=>t[i]===min);
+   $('leaderName').textContent=leaders.length?leaders.join(', '):'—';
+   $('lowestScore').textContent=min===null?'—':min;
+   $('roundsPlayed').textContent=state.rounds.length;
+   $('roundBadge').textContent=`${state.rounds.length} round${state.rounds.length===1?'':'s'}`;
+   $('scoreHead').innerHTML=state.players.length?`<tr><th>Player</th><th>Total points</th><th>Avg / round</th></tr>`:'';
+   $('scoreBody').innerHTML=state.players.map((p,i)=>`<tr class="${t[i]===min?'winner':''}"><td>${t[i]===min?'★ ':''}${esc(p)}</td><td class="total ${t[i]===min?'leader':''}">${t[i]}</td><td>${state.rounds.length?(t[i]/state.rounds.length).toFixed(1):'—'}</td></tr>`).join('');
+   $('tieNote').textContent=leaders.length>1&&state.rounds.length?`It's a tie between ${leaders.join(', ')}.`:'';
+ }
+ function renderHistory(){
+   $('history').innerHTML=state.rounds.length?state.rounds.map((r,i)=>`<div class="round-item"><div><strong>Round ${i+1}</strong><div class="muted small">${r.scores.map((s,j)=>`${esc(state.players[j]||'Player')} : ${s}`).join(' · ')}</div></div><button class="danger small" data-delete="${i}">Delete</button></div>`).join(''):'<div class="empty">Your saved rounds will appear here.</div>';
+   $('history').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{if(confirm(`Delete round ${+b.dataset.delete+1}?`)){state.rounds.splice(+b.dataset.delete,1);persist();render()}});
+ }
+ function render(){renderPlayers();renderInputs();renderBoard();renderHistory();$('roundCount').textContent=state.rounds.length?`${state.rounds.length} saved`:''}
+ $('addPlayer').onclick=()=>{const name=$('playerName').value.trim();if(!name)return alert('Enter a player name.');if(state.players.length>=6)return alert('Maximum 6 players.');if(state.players.some(p=>p.toLowerCase()===name.toLowerCase()))return alert('That player is already added.');if(state.rounds.length)return alert('Start a new game before changing players.');state.players.push(name);$('playerName').value='';persist();render()};
+ $('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')$('addPlayer').click()});
+ $('saveRound').onclick=()=>{const scores=state.players.map((p,i)=>{const v=$(`score${i}`).value.trim();return v===''?0:Number(v)});if(scores.some(v=>!Number.isInteger(v)||v<0||v>10000))return alert('Enter whole-number points from 0 to 10,000.');state.rounds.push({scores});persist();render()};
+ $('clearEntry').onclick=()=>state.players.forEach((p,i)=>$(`score${i}`)&&($(`score${i}`).value=0));
+ $('newGame').onclick=()=>{if(confirm('Start a new game? This clears the current players and rounds from this device. Export CSV first if you want a copy.')){state={players:[],rounds:[]};persist();render()}};
+ $('exportCsv').onclick=()=>{if(!state.players.length||!state.rounds.length)return alert('There are no rounds to export yet.');const rows=[['Round',...state.players],...state.rounds.map((r,i)=>[i+1,...r.scores]),['Total',...totals()]];const csv=rows.map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='rummy-scores.csv';a.click();URL.revokeObjectURL(url)};
+ render();
+})();
+</script>
+</body></html>
