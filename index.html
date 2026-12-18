@@ -13,7 +13,7 @@ h2{font-size:14px;margin:0 0 8px}.row{display:flex;gap:6px;align-items:center;fl
 label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.5px}
 input{background:var(--panel2);border:1px solid #444;color:white;border-radius:10px;padding:8px 9px;font:inherit;width:100%;min-width:0}
 button{border:0;border-radius:10px;padding:8px 10px;font-weight:750;font-size:12px;cursor:pointer;color:#111}
-button:disabled{opacity:.35;cursor:not-allowed}.add{background:#ddd;color:#111}.neutral{background:#444;color:#fff}.show{background:var(--green)}.drop{background:var(--orange)}.mdrop{background:var(--yellow)}.full{background:var(--pink);color:white}.out{background:var(--red);color:white}
+button:disabled{background:#555!important;color:#aaa!important;opacity:1;cursor:not-allowed}#saveRound{min-width:150px;background:#555;color:#aaa}#saveRound:not(:disabled){background:var(--green);color:#07150c}.add{background:#ddd;color:#111}.neutral{background:#444;color:#fff}.show{background:var(--green)}.drop{background:var(--orange)}.mdrop{background:var(--yellow)}.full{background:var(--pink);color:white}.out{background:var(--red);color:white}
 .player-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:7px}
 .player-card{position:relative;overflow:hidden}.player-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.player-name{font-size:16px;font-weight:850}.score{font-size:13px;color:#eee;font-weight:750}.score strong{font-size:17px}
 .score-input{font-size:18px;text-align:center;font-weight:800;padding:8px;margin-bottom:6px}
@@ -39,8 +39,8 @@ table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:0}th,td{p
 
 <div id="playerCards" class="player-list"><div class="empty">Add players to start.</div></div>
 <div class="toolbar" style="margin-top:12px">
- <div class="row" style="justify-content:flex-end">
-  <button class="neutral" id="saveRound" style="min-width:150px">Save round</button>
+ <div class="row" style="justify-content:center">
+  <button id="saveRound" disabled>Save round</button>
  </div>
  <p class="card-note">Once you have entered points for all players, save the round here.</p>
 </div>
@@ -84,6 +84,7 @@ function renderCards(){
    <button class="full ${buttonChoice[i]===80 ? 'selected' : ''}" data-p="${i}" data-v="80" ${eliminated?'disabled':''}>Full</button>
   </div><div class="status ${eliminated?'eliminated':''}"><span>${eliminated?'ELIMINATED':selected===null||selected===undefined?'Not entered':selected+' points this round'}</span><span>${eliminated?'Over 201':''}</span></div></article>`;
  }).join(''):'<div class="empty">Add players to start.</div>';
+ updateSaveButton();
  $('playerCards').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>choose(+b.dataset.p,+b.dataset.v));
  $('playerCards').querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{draft[+b.dataset.out]=null;notify('Player marked out for this round');renderCards()});
  state.players.forEach((p,i)=>{const inp=$('custom'+i);if(inp)inp.onchange=()=>{buttonChoice[i]=null;if(inp.value===''){draft[i]=undefined}else{const v=Number(inp.value);if(Number.isInteger(v)&&v>=0&&v<=500){draft[i]=v}else{notify('Enter whole points from 0 to 500');inp.value=''}}renderCards()}});
@@ -93,7 +94,8 @@ function render(){
  $('playerChips').innerHTML=state.players.map((p,i)=>`<span class="small">${esc(p)}${state.rounds.length?'':` <button class="secondary" data-remove="${i}" style="padding:2px 7px">×</button>`}</span>`).join(' · ')||'<span class="small">No players yet</span>';
  $('playerChips').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{state.players.splice(+b.dataset.remove,1);ensureDraft();persist();render()});
  $('activeCount').textContent=active.length;$('roundCount').textContent=state.rounds.length;$('leader').textContent=min===null?'—':state.players[t.findIndex((v,i)=>v===min&&v<201)];
- $('scoreTable').innerHTML=state.players.map((p,i)=>{const remaining=Math.max(0,Math.floor((200-t[i])/20));return `<tr><td>${esc(p)}</td><td><b style="${t[i]>=201?'color:#ff7377':''}">${t[i]}</b></td><td>${remaining}</td><td>${t[i]>=201?'<span class="out">OUT</span>':'ACTIVE'}</td></tr>`}).join('');
+ const ordered=state.players.map((p,i)=>({p,i,total:t[i]})).sort((a,b)=>a.total-b.total||a.p.localeCompare(b.p));
+ $('scoreTable').innerHTML=ordered.map(({p,i,total})=>{const remaining=Math.max(0,Math.floor((200-total)/20));return `<tr class="${total>=201?'record-out':''}" style="${total>=201?'color:#ff7377;font-weight:800':''}"><td>${esc(p)}</td><td><b>${total}</b></td><td>${remaining}</td><td>${total>=201?'<span class="out">OUT</span>':'ACTIVE'}</td></tr>`}).join('');
  $('winnerText').textContent=active.length===1?'🏆 '+state.players[active[0]]+' wins the game!':active.length===0&&state.players.length?'All players are out.':'';
  $('roundLabel').textContent='Round '+(state.rounds.length+1);
  $('history').innerHTML=state.rounds.map((r,i)=>`<div class="history-row"><div><b>Round ${i+1}</b><div class="small">${r.scores.map((v,j)=>`${esc(state.players[j]||'Player')}: ${v===null?'Out':v}`).join(' · ')}</div></div></div>`).join('')||'<div class="empty">No rounds recorded yet.</div>';
@@ -101,6 +103,7 @@ function render(){
 }
 $('addPlayer').onclick=()=>{const n=$('playerName').value.trim();if(!n)return notify('Enter a player name');if(state.players.length>=6)return notify('Maximum 6 players');if(state.rounds.length)return notify('Start a new game to change players');if(state.players.some(p=>p.toLowerCase()===n.toLowerCase()))return notify('Player already exists');state.players.push(n);$('playerName').value='';ensureDraft();persist();render()};
 $('playerName').onkeydown=e=>{if(e.key==='Enter')$('addPlayer').click()};
+function updateSaveButton(){const active=state.players.map((p,i)=>i).filter(i=>!isOut(i));$('saveRound').disabled=state.players.length<2||active.length<2||active.some(i=>draft[i]===undefined)}
 $('saveRound').onclick=()=>{if(state.players.length<2)return notify('Add at least two players');const active=state.players.map((p,i)=>i).filter(i=>!isOut(i));if(active.length<2)return notify('Game has ended');if(active.some(i=>draft[i]===undefined))return notify('Enter a result for every active player');const scores=state.players.map((p,i)=>isOut(i)?null:(draft[i]??null));if(scores.filter(v=>v===0).length!==1)return notify('Choose exactly one Show (0 points) winner');state.rounds.push({scores});persist();ensureDraft();render();const newlyOut=state.players.filter((p,i)=>totals()[i]>=201);if(newlyOut.length)notify(newlyOut.join(', ')+' automatically OUT (>=201)');else notify('Round saved')};
 $('resetRound').onclick=()=>{ensureDraft();renderCards();notify('Round entries reset')};
 $('undoRound').onclick=()=>{if(!state.rounds.length)return notify('No round to undo');if(confirm('Undo the last saved round?')){state.rounds.pop();ensureDraft();persist();render();notify('Last round undone')}};
