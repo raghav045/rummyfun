@@ -62,15 +62,15 @@ table{width:100%;border-collapse:collapse;min-width:380px}th,td{padding:10px 7px
 <script>
 (()=>{
 const $=id=>document.getElementById(id),KEY='rummy-scoreboard-201-v3';
-let state={players:[],rounds:[]},draft=[];
+let state={players:[],rounds:[]},draft=[],buttonChoice=[];
 try{const raw=JSON.parse(localStorage.getItem(KEY));if(raw&&Array.isArray(raw.players)&&Array.isArray(raw.rounds))state=raw}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){notify('Could not save locally. Export a CSV backup.')}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const totals=()=>state.players.map((p,i)=>state.rounds.reduce((n,r)=>n+(Number(r.scores[i])||0),0));
 const isOut=i=>totals()[i]>=201;
 function notify(msg){const el=$('toast');el.textContent=msg;el.style.display='block';clearTimeout(notify.t);notify.t=setTimeout(()=>el.style.display='none',2300)}
-function ensureDraft(){draft=state.players.map((p,i)=>isOut(i)?null:0)}
-function choose(i,points){if(isOut(i))return;draft[i]=points;renderCards()}
+function ensureDraft(){draft=state.players.map((p,i)=>isOut(i)?null:undefined);buttonChoice=state.players.map(()=>null)}
+function choose(i,points){if(isOut(i))return;draft[i]=points;buttonChoice[i]=points;renderCards()}
 function renderCards(){
  const t=totals();
  $('playerCards').innerHTML=state.players.length?state.players.map((p,i)=>{
@@ -78,15 +78,15 @@ function renderCards(){
   return `<article class="player-card"><div class="player-head"><span class="player-name">${esc(p)}</span><span class="score">Score: <strong>${t[i]}</strong></span></div>
   <input class="score-input" id="custom${i}" type="number" min="0" max="500" step="1" placeholder="0" value="${selected===null||selected===undefined?'':selected}" ${eliminated?'disabled':''} aria-label="Points for ${esc(p)}">
   <div class="actions">
-   <button class="show ${selected===0 ? 'selected' : ''}" data-p="${i}" data-v="0" ${eliminated?'disabled':''}>Show</button>
-   <button class="drop ${selected===20 ? 'selected' : ''}" data-p="${i}" data-v="20" ${eliminated?'disabled':''}>Drop</button>
-   <button class="mdrop ${selected===40 ? 'selected' : ''}" data-p="${i}" data-v="40" ${eliminated?'disabled':''}>M Drop</button>
-   <button class="full ${selected===80 ? 'selected' : ''}" data-p="${i}" data-v="80" ${eliminated?'disabled':''}>Full</button>
+   <button class="show ${buttonChoice[i]===0 ? 'selected' : ''}" data-p="${i}" data-v="0" ${eliminated?'disabled':''}>Show</button>
+   <button class="drop ${buttonChoice[i]===20 ? 'selected' : ''}" data-p="${i}" data-v="20" ${eliminated?'disabled':''}>Drop</button>
+   <button class="mdrop ${buttonChoice[i]===40 ? 'selected' : ''}" data-p="${i}" data-v="40" ${eliminated?'disabled':''}>M Drop</button>
+   <button class="full ${buttonChoice[i]===80 ? 'selected' : ''}" data-p="${i}" data-v="80" ${eliminated?'disabled':''}>Full</button>
   </div><div class="status ${eliminated?'eliminated':''}"><span>${eliminated?'ELIMINATED':selected===null||selected===undefined?'Not entered':selected+' points this round'}</span><span>${eliminated?'Over 201':''}</span></div></article>`;
  }).join(''):'<div class="empty">Add players to start.</div>';
  $('playerCards').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>choose(+b.dataset.p,+b.dataset.v));
  $('playerCards').querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{draft[+b.dataset.out]=null;notify('Player marked out for this round');renderCards()});
- state.players.forEach((p,i)=>{const inp=$('custom'+i);if(inp)inp.onchange=()=>{if(inp.value===''){draft[i]=undefined}else{const v=Number(inp.value);if(Number.isInteger(v)&&v>=0&&v<=500){draft[i]=v}else{notify('Enter whole points from 0 to 500');inp.value=''}}renderCards()}});
+ state.players.forEach((p,i)=>{const inp=$('custom'+i);if(inp)inp.onchange=()=>{buttonChoice[i]=null;if(inp.value===''){draft[i]=undefined}else{const v=Number(inp.value);if(Number.isInteger(v)&&v>=0&&v<=500){draft[i]=v}else{notify('Enter whole points from 0 to 500');inp.value=''}}renderCards()}});
 }
 function render(){
  const t=totals(),active=t.map((v,i)=>i).filter(i=>t[i]<201),min=active.length?Math.min(...active.map(i=>t[i])):null;
