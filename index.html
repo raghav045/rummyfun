@@ -38,9 +38,15 @@ table{width:100%;border-collapse:collapse;min-width:380px}th,td{padding:10px 7px
 </section>
 
 <div id="playerCards" class="player-list"><div class="empty">Add players to start.</div></div>
+<div class="toolbar" style="margin-top:12px">
+ <div class="row" style="justify-content:flex-end">
+  <button class="neutral" id="saveRound" style="min-width:150px">Save round</button>
+ </div>
+ <p class="card-note">Once you have entered points for all players, save the round here.</p>
+</div>
 <section class="toolbar">
  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Round controls</h2><span class="small" id="roundLabel">Round 1</span></div>
- <div class="row" style="margin-top:10px"><button class="neutral" id="saveRound">Save round</button><button class="secondary" id="resetRound">Reset this round</button><button class="secondary" id="undoRound">Undo last round</button><button class="secondary" id="newGame">New game</button></div>
+ <div class="row" style="margin-top:10px"><button class="secondary" id="resetRound">Reset this round</button><button class="secondary" id="undoRound">Undo last round</button><button class="secondary" id="newGame">New game</button></div>
  <p class="card-note">Enter the result for every active player above, then save the round here. Use Show (0) for the round winner. Scores are added when you save.</p>
 </section>
 <section class="board-card">
