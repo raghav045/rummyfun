@@ -21,7 +21,7 @@ button:disabled{opacity:.35;cursor:not-allowed}.add{background:#ddd;color:#111}.
 .status{font-size:12px;margin-top:9px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.status.eliminated{color:#ff7377;font-weight:800}
 .card-note{font-size:11px;color:var(--muted);margin:10px 0 0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:var(--panel2);padding:8px;border-radius:9px}.stat b{display:block;font-size:21px}.stat span{font-size:10px;color:var(--muted)}
-table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:0}th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right;font-size:12px;overflow-wrap:anywhere}th:first-child,td:first-child{text-align:left;width:48%}th:nth-child(2),td:nth-child(2){width:20%}th:nth-child(3),td:nth-child(3){width:32%}th{font-size:10px;color:var(--muted);letter-spacing:.3px}.table-wrap{width:100%;overflow:hidden}.board-card{padding:9px}.board-card .stats{gap:5px}.board-card .stat{padding:6px 5px;min-width:0}.board-card .stat b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.board-card .stat span{font-size:9px;white-space:nowrap}.board-card td:first-child{word-break:break-word}.board-card .out{font-size:10px;padding:2px 5px;border-radius:5px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:0}th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right;font-size:12px;overflow-wrap:anywhere}th:first-child,td:first-child{text-align:left;width:34%}th:nth-child(2),td:nth-child(2){width:16%}th:nth-child(3),td:nth-child(3){width:22%}th:nth-child(4),td:nth-child(4){width:28%}th{font-size:10px;color:var(--muted);letter-spacing:.3px}.table-wrap{width:100%;overflow:hidden}.board-card{padding:9px}.board-card .stats{gap:5px}.board-card .stat{padding:6px 5px;min-width:0}.board-card .stat b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.board-card .stat span{font-size:9px;white-space:nowrap}.board-card td:first-child{word-break:break-word}.board-card .out{font-size:10px;padding:2px 5px;border-radius:5px}
 .history-row{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}.history-row:last-child{border:0}
 .small{font-size:12px;color:var(--muted)}.empty{padding:20px;text-align:center;color:var(--muted)}
 .toolbar button{padding:10px 12px}.toolbar .secondary{background:#333;color:white}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#eee;color:#111;padding:11px 16px;border-radius:12px;font-weight:750;box-shadow:0 5px 25px #0008;display:none;z-index:5}
@@ -51,7 +51,7 @@ table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:0}th,td{p
 </section>
 <section class="board-card">
  <h2>Game overview</h2><div class="stats"><div class="stat"><b id="activeCount">0</b><span>ACTIVE</span></div><div class="stat"><b id="roundCount">0</b><span>ROUNDS</span></div><div class="stat"><b id="leader">—</b><span>LOWEST SCORE</span></div></div>
- <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Player</th><th>Total</th><th>Status</th></tr></thead><tbody id="scoreTable"></tbody></table></div>
+ <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Player</th><th>Total</th><th>Drops-Rem</th><th>Status</th></tr></thead><tbody id="scoreTable"></tbody></table></div>
  <p id="winnerText" class="small"></p>
 </section>
 <section class="history-card">
@@ -93,7 +93,7 @@ function render(){
  $('playerChips').innerHTML=state.players.map((p,i)=>`<span class="small">${esc(p)}${state.rounds.length?'':` <button class="secondary" data-remove="${i}" style="padding:2px 7px">×</button>`}</span>`).join(' · ')||'<span class="small">No players yet</span>';
  $('playerChips').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{state.players.splice(+b.dataset.remove,1);ensureDraft();persist();render()});
  $('activeCount').textContent=active.length;$('roundCount').textContent=state.rounds.length;$('leader').textContent=min===null?'—':state.players[t.findIndex((v,i)=>v===min&&v<201)];
- $('scoreTable').innerHTML=state.players.map((p,i)=>`<tr><td>${esc(p)}</td><td><b style="${t[i]>=201?'color:#ff7377':''}">${t[i]}</b></td><td>${t[i]>=201?'<span class="out">OUT</span>':'ACTIVE'}</td></tr>`).join('');
+ $('scoreTable').innerHTML=state.players.map((p,i)=>{const remaining=Math.max(0,Math.floor((200-t[i])/20));return `<tr><td>${esc(p)}</td><td><b style="${t[i]>=201?'color:#ff7377':''}">${t[i]}</b></td><td>${remaining}</td><td>${t[i]>=201?'<span class="out">OUT</span>':'ACTIVE'}</td></tr>`}).join('');
  $('winnerText').textContent=active.length===1?'🏆 '+state.players[active[0]]+' wins the game!':active.length===0&&state.players.length?'All players are out.':'';
  $('roundLabel').textContent='Round '+(state.rounds.length+1);
  $('history').innerHTML=state.rounds.map((r,i)=>`<div class="history-row"><div><b>Round ${i+1}</b><div class="small">${r.scores.map((v,j)=>`${esc(state.players[j]||'Player')}: ${v===null?'Out':v}`).join(' · ')}</div></div></div>`).join('')||'<div class="empty">No rounds recorded yet.</div>';
