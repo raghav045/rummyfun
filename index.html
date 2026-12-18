@@ -83,7 +83,7 @@ function renderCards(){
  state.players.forEach((p,i)=>{const inp=$('custom'+i);if(inp)inp.onchange=()=>{if(inp.value===''){draft[i]=undefined}else{const v=Number(inp.value);if(Number.isInteger(v)&&v>=0&&v<=500){draft[i]=v}else{notify('Enter whole points from 0 to 500');inp.value=''}}renderCards()}});
 }
 function render(){
- const t=totals(),active=t.map((v,i)=>i).filter(i=>v<201),min=active.length?Math.min(...active.map(i=>t[i])):null;
+ const t=totals(),active=t.map((v,i)=>i).filter(i=>t[i]<201),min=active.length?Math.min(...active.map(i=>t[i])):null;
  $('playerChips').innerHTML=state.players.map((p,i)=>`<span class="small">${esc(p)}${state.rounds.length?'':` <button class="secondary" data-remove="${i}" style="padding:2px 7px">×</button>`}</span>`).join(' · ')||'<span class="small">No players yet</span>';
  $('playerChips').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{state.players.splice(+b.dataset.remove,1);ensureDraft();persist();render()});
  $('activeCount').textContent=active.length;$('roundCount').textContent=state.rounds.length;$('leader').textContent=min===null?'—':state.players[t.findIndex((v,i)=>v===min&&v<201)];
