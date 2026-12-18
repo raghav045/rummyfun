@@ -36,12 +36,13 @@ table{width:100%;border-collapse:collapse;min-width:380px}th,td{padding:10px 7px
  <div id="playerChips" class="row" style="margin-top:10px"></div>
  <p class="card-note">You can add or remove players before the first round. A player with a total greater than 201 is automatically eliminated.</p>
 </section>
+
+<div id="playerCards" class="player-list"><div class="empty">Add players to start.</div></div>
 <section class="toolbar">
  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Round controls</h2><span class="small" id="roundLabel">Round 1</span></div>
  <div class="row" style="margin-top:10px"><button class="neutral" id="saveRound">Save round</button><button class="secondary" id="resetRound">Reset this round</button><button class="secondary" id="undoRound">Undo last round</button><button class="secondary" id="newGame">New game</button></div>
- <p class="card-note">Choose one scoring result for every active player. Use 0 for the round winner. Scores are added when you save the round.</p>
+ <p class="card-note">Enter the result for every active player above, then save the round here. Use Show (0) for the round winner. Scores are added when you save.</p>
 </section>
-<div id="playerCards" class="player-list"><div class="empty">Add players to start.</div></div>
 <section class="board-card">
  <h2>Game overview</h2><div class="stats"><div class="stat"><b id="activeCount">0</b><span>ACTIVE</span></div><div class="stat"><b id="roundCount">0</b><span>ROUNDS</span></div><div class="stat"><b id="leader">—</b><span>LOWEST SCORE</span></div></div>
  <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Player</th><th>Total</th><th>Status</th></tr></thead><tbody id="scoreTable"></tbody></table></div>
@@ -75,7 +76,6 @@ function renderCards(){
    <button class="drop" data-p="${i}" data-v="20" ${eliminated?'disabled':''}>Drop</button>
    <button class="mdrop" data-p="${i}" data-v="40" ${eliminated?'disabled':''}>M Drop</button>
    <button class="full" data-p="${i}" data-v="80" ${eliminated?'disabled':''}>Full</button>
-   <button class="out" data-out="${i}" ${eliminated?'disabled':''}>Out</button>
   </div><div class="status ${eliminated?'eliminated':''}"><span>${eliminated?'ELIMINATED':selected===null||selected===undefined?'Not entered':selected+' points this round'}</span><span>${eliminated?'Over 201':''}</span></div></article>`;
  }).join(''):'<div class="empty">Add players to start.</div>';
  $('playerCards').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>choose(+b.dataset.p,+b.dataset.v));
