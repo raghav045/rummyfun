@@ -17,7 +17,7 @@ button:disabled{opacity:.35;cursor:not-allowed}.add{background:#ddd;color:#111}.
 .player-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
 .player-card{position:relative;overflow:hidden}.player-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.player-name{font-size:18px;font-weight:850}.score{font-size:13px;color:#eee;font-weight:750}.score strong{font-size:19px}
 .score-input{font-size:18px;text-align:center;font-weight:800;padding:12px;margin-bottom:9px}
-.actions{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.actions button{padding:11px 3px;font-size:12px;min-width:0}
+.actions{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.actions button{padding:11px 3px;font-size:12px;min-width:0}.actions button.selected{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #ffffff35,0 0 14px currentColor;filter:brightness(1.22);transform:translateY(-1px)}
 .status{font-size:12px;margin-top:9px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.status.eliminated{color:#ff7377;font-weight:800}
 .card-note{font-size:11px;color:var(--muted);margin:10px 0 0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:var(--panel2);padding:10px;border-radius:11px}.stat b{display:block;font-size:21px}.stat span{font-size:10px;color:var(--muted)}
@@ -78,10 +78,10 @@ function renderCards(){
   return `<article class="player-card"><div class="player-head"><span class="player-name">${esc(p)}</span><span class="score">Score: <strong>${t[i]}</strong></span></div>
   <input class="score-input" id="custom${i}" type="number" min="0" max="500" step="1" placeholder="0" value="${selected===null||selected===undefined?'':selected}" ${eliminated?'disabled':''} aria-label="Points for ${esc(p)}">
   <div class="actions">
-   <button class="show" data-p="${i}" data-v="0" ${eliminated?'disabled':''}>Show</button>
-   <button class="drop" data-p="${i}" data-v="20" ${eliminated?'disabled':''}>Drop</button>
-   <button class="mdrop" data-p="${i}" data-v="40" ${eliminated?'disabled':''}>M Drop</button>
-   <button class="full" data-p="${i}" data-v="80" ${eliminated?'disabled':''}>Full</button>
+   <button class="show ${selected===0 ? 'selected' : ''}" data-p="${i}" data-v="0" ${eliminated?'disabled':''}>Show</button>
+   <button class="drop ${selected===20 ? 'selected' : ''}" data-p="${i}" data-v="20" ${eliminated?'disabled':''}>Drop</button>
+   <button class="mdrop ${selected===40 ? 'selected' : ''}" data-p="${i}" data-v="40" ${eliminated?'disabled':''}>M Drop</button>
+   <button class="full ${selected===80 ? 'selected' : ''}" data-p="${i}" data-v="80" ${eliminated?'disabled':''}>Full</button>
   </div><div class="status ${eliminated?'eliminated':''}"><span>${eliminated?'ELIMINATED':selected===null||selected===undefined?'Not entered':selected+' points this round'}</span><span>${eliminated?'Over 201':''}</span></div></article>`;
  }).join(''):'<div class="empty">Add players to start.</div>';
  $('playerCards').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>choose(+b.dataset.p,+b.dataset.v));
