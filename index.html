@@ -62,7 +62,7 @@ table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:0}th,td{p
 <script>
 (()=>{
 const $=id=>document.getElementById(id),KEY='rummy-scoreboard-201-v3';
-let state={players:[],rounds:[],scoring:{drop:20,mdrop:40,full:80}},draft=[],buttonChoice=[];
+let state={players:[],rounds:[],scoring:{drop:20,mdrop:40,full:80}},draft=[],buttonChoice=[],draftRejoin=[];
 try{const raw=JSON.parse(localStorage.getItem(KEY));if(raw&&Array.isArray(raw.players)&&Array.isArray(raw.rounds))state=raw}catch(e){}
 state.scoring={drop:20,mdrop:40,full:80,...(state.scoring||{})};
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){notify('Could not save locally. Export a CSV backup.')}};
@@ -70,25 +70,27 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const totals=()=>state.players.map((p,i)=>state.rounds.reduce((n,r)=>n+(Number(r.scores[i])||0),0));
 const isOut=i=>totals()[i]>=201;
 function notify(msg){const el=$('toast');el.textContent=msg;el.style.display='block';clearTimeout(notify.t);notify.t=setTimeout(()=>el.style.display='none',2300)}
-function ensureDraft(){draft=state.players.map((p,i)=>isOut(i)?null:undefined);buttonChoice=state.players.map(()=>null)}
-function choose(i,points){if(isOut(i))return;draft[i]=points;buttonChoice[i]=points;renderCards()}
+function ensureDraft(){draft=state.players.map((p,i)=>isOut(i)?null:undefined);buttonChoice=state.players.map(()=>null);draftRejoin=state.players.map(()=>false)}
+function projectedTotal(i){const base=totals()[i];return base+(Number(draft[i])||0)}
+function choose(i,points){if(isOut(i))return;draft[i]=points;draftRejoin[i]=false;buttonChoice[i]=points;renderCards()}
+function rejoin(i){const current=totals(),others=state.players.map((p,j)=>j).filter(j=>j!==i);const projected=others.map(j=>current[j]+(Number(draft[j])||0)).filter(v=>v<201);if(!projected.length)return notify('No active player to compare against');const target=Math.max(...projected)+1;const points=target-current[i];if(points<0)return notify('Cannot rejoin at the current score');draft[i]=points;draftRejoin[i]=true;buttonChoice[i]=null;renderCards();notify(`${state.players[i]} rejoins at ${target} points`)}
 function renderCards(){
  const t=totals();
  $('playerCards').innerHTML=state.players.length?state.players.map((p,i)=>{
-  const eliminated=t[i]>=201,selected=draft[i];
+  const eliminated=t[i]>=201,selected=draft[i],projectedOut=!eliminated&&selected!==undefined&&selected!==null&&t[i]+Number(selected)>=201;
   return `<article class="player-card"><div class="player-head"><span class="player-name">${esc(p)}</span><span class="score">Score: <strong>${t[i]}</strong></span></div>
-  <input class="score-input" id="custom${i}" type="number" min="0" max="500" step="1" placeholder="0" value="${selected===null||selected===undefined?'':selected}" ${eliminated?'disabled':''} aria-label="Points for ${esc(p)}">
+  <input class="score-input" id="custom${i}" type="number" min="0" max="80" step="1" placeholder="0 or 2–80" value="${selected===null||selected===undefined?'':selected}" ${eliminated||draftRejoin[i]?'disabled':''} aria-label="Points for ${esc(p)}">
   <div class="actions">
    <button class="show ${buttonChoice[i]===0 ? 'selected' : ''}" data-p="${i}" data-v="0" ${eliminated?'disabled':''}>Show</button>
    <button class="drop ${buttonChoice[i]===state.scoring.drop ? 'selected' : ''}" data-p="${i}" data-v="${state.scoring.drop}" ${eliminated?'disabled':''}>Drop<br>${state.scoring.drop}</button>
    <button class="mdrop ${buttonChoice[i]===state.scoring.mdrop ? 'selected' : ''}" data-p="${i}" data-v="${state.scoring.mdrop}" ${eliminated?'disabled':''}>M Drop<br>${state.scoring.mdrop}</button>
    <button class="full ${buttonChoice[i]===state.scoring.full ? 'selected' : ''}" data-p="${i}" data-v="${state.scoring.full}" ${eliminated?'disabled':''}>Full<br>${state.scoring.full}</button>
-  </div><div class="status ${eliminated?'eliminated':''}"><span>${eliminated?'ELIMINATED':selected===null||selected===undefined?'Not entered':selected+' points this round'}</span><span>${eliminated?'Over 201':''}</span></div></article>`;
+  </div>${projectedOut?`<button class="neutral" data-rejoin="${i}" style="width:100%;margin-top:8px">Rejoin at +1 over highest</button>`:''}<div class="status ${eliminated?'eliminated':projectedOut?'eliminated':''}"><span>${eliminated?'ELIMINATED':draftRejoin[i]?'REJOINED':projectedOut?'Would be OUT':selected===null||selected===undefined?'Not entered':selected+' points this round'}</span><span>${eliminated?'Over 201':draftRejoin[i]?'Adjusted score':''}</span></div></article>`;
  }).join(''):'<div class="empty">Add players to start.</div>';
  updateSaveButton();
  $('playerCards').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>choose(+b.dataset.p,+b.dataset.v));
- $('playerCards').querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{draft[+b.dataset.out]=null;notify('Player marked out for this round');renderCards()});
- state.players.forEach((p,i)=>{const inp=$('custom'+i);if(inp)inp.onchange=()=>{buttonChoice[i]=null;if(inp.value===''){draft[i]=undefined}else{const v=Number(inp.value);if(Number.isInteger(v)&&v>=0&&v<=500){draft[i]=v}else{notify('Enter whole points from 0 to 500');inp.value=''}}renderCards()}});
+ $('playerCards').querySelectorAll('[data-rejoin]').forEach(b=>b.onclick=()=>rejoin(+b.dataset.rejoin));
+ state.players.forEach((p,i)=>{const inp=$('custom'+i);if(inp)inp.onchange=()=>{buttonChoice[i]=null;if(inp.value===''){draft[i]=undefined}else{const v=Number(inp.value);if(Number.isInteger(v)&&(v===0||(v>=2&&v<=80))){draft[i]=v;draftRejoin[i]=false}else{notify('Valid points: 0 or 2–80. 1 and values above 80 are not allowed.');draft[i]=undefined;inp.value=''}}renderCards()}});
 }
 function render(){
  const t=totals(),active=t.map((v,i)=>i).filter(i=>t[i]<201),min=active.length?Math.min(...active.map(i=>t[i])):null;
@@ -105,10 +107,10 @@ function render(){
 $('addPlayer').onclick=()=>{const n=$('playerName').value.trim();if(!n)return notify('Enter a player name');if(state.players.length>=6)return notify('Maximum 6 players');if(state.rounds.length)return notify('Start a new game to change players');if(state.players.some(p=>p.toLowerCase()===n.toLowerCase()))return notify('Player already exists');state.players.push(n);$('playerName').value='';ensureDraft();persist();render()};
 $('playerName').onkeydown=e=>{if(e.key==='Enter')$('addPlayer').click()};
 function updateSaveButton(){const active=state.players.map((p,i)=>i).filter(i=>!isOut(i));$('saveRound').disabled=state.players.length<2||active.length<2||active.some(i=>draft[i]===undefined)}
-$('saveRound').onclick=()=>{if(state.players.length<2)return notify('Add at least two players');const active=state.players.map((p,i)=>i).filter(i=>!isOut(i));if(active.length<2)return notify('Game has ended');if(active.some(i=>draft[i]===undefined))return notify('Enter a result for every active player');const scores=state.players.map((p,i)=>isOut(i)?null:(draft[i]??null));if(scores.filter(v=>v===0).length!==1)return notify('Choose exactly one Show (0 points) winner');state.rounds.push({scores});persist();ensureDraft();render();const newlyOut=state.players.filter((p,i)=>totals()[i]>=201);if(newlyOut.length)notify(newlyOut.join(', ')+' automatically OUT (>=201)');else notify('Round saved')};
+$('saveRound').onclick=()=>{if(state.players.length<2)return notify('Add at least two players');const active=state.players.map((p,i)=>i).filter(i=>!isOut(i));if(active.length<2)return notify('Game has ended');if(active.some(i=>draft[i]===undefined))return notify('Enter a result for every active player');if(active.some(i=>!draftRejoin[i]&&draft[i]!==0&&(draft[i]<2||draft[i]>80)))return notify('Valid points: 0 or 2–80.');const scores=state.players.map((p,i)=>isOut(i)?null:(draft[i]??null));if(scores.filter(v=>v===0).length!==1)return notify('Choose exactly one Show (0 points) winner');state.rounds.push({scores});persist();ensureDraft();render();const newlyOut=state.players.filter((p,i)=>totals()[i]>=201);if(newlyOut.length)notify(newlyOut.join(', ')+' automatically OUT (>=201)');else notify('Round saved')};
 $('resetRound').onclick=()=>{ensureDraft();renderCards();notify('Round entries reset')};
 $('undoRound').onclick=()=>{if(!state.rounds.length)return notify('No round to undo');if(confirm('Undo the last saved round?')){state.rounds.pop();ensureDraft();persist();render();notify('Last round undone')}};
-$('newGame').onclick=()=>{if(!confirm('Start a new game? This clears all players and rounds on this device.'))return;const ask=(label,current)=>{const raw=prompt(`Set points for ${label}:`,String(current));if(raw===null)return null;const n=Number(raw.trim());if(!Number.isInteger(n)||n<=0||n>500){notify(`${label} must be a whole number from 1 to 500`);return false}return n};const drop=ask('Drop',state.scoring.drop);if(drop===null||drop===false)return;const mdrop=ask('M Drop',state.scoring.mdrop);if(mdrop===null||mdrop===false)return;const full=ask('Full',state.scoring.full);if(full===null||full===false)return;if(new Set([drop,mdrop,full]).size!==3){notify('Drop, M Drop and Full points must be different');return}state={players:[],rounds:[],scoring:{drop,mdrop,full}};draft=[];buttonChoice=[];persist();render();notify('New game settings saved')};
+$('newGame').onclick=()=>{if(!confirm('Start a new game? This clears all players and rounds on this device.'))return;const ask=(label,current)=>{const raw=prompt(`Set points for ${label}:`,String(current));if(raw===null)return null;const n=Number(raw.trim());if(!Number.isInteger(n)||n<2||n>80||n===1){notify(`${label} must be a whole number from 2 to 80`);return false}return n};const drop=ask('Drop',state.scoring.drop);if(drop===null||drop===false)return;const mdrop=ask('M Drop',state.scoring.mdrop);if(mdrop===null||mdrop===false)return;const full=ask('Full',state.scoring.full);if(full===null||full===false)return;if(new Set([drop,mdrop,full]).size!==3){notify('Drop, M Drop and Full points must be different');return}state={players:[],rounds:[],scoring:{drop,mdrop,full}};draft=[];buttonChoice=[];draftRejoin=[];persist();render();notify('New game settings saved')};
 $('exportCsv').onclick=()=>{if(!state.rounds.length)return notify('No rounds to export');const rows=[['Round',...state.players],...state.rounds.map((r,i)=>[i+1,...r.scores.map(v=>v===null?'OUT':v)]),['Total',...totals()]],csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\\r\\n'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rummy-201-scoreboard.csv';a.click();URL.revokeObjectURL(url)};
 ensureDraft();render();
 })();
