@@ -127,6 +127,142 @@ button:disabled{background:#414b58!important;color:#929eac!important;border-colo
 <main>
 <section class="toolbar">
  <h2>Players</h2>
+ <div class="row"><div class="field"><label>PLAYER NAME</label><input id="playerName" maxlength="22" placeholder="Add player name"></div><button class="add" id="addPlayer" type="button" onclick="window.rummyAddPlayer && window.rummyAddPlayer()">+ Add player</button></div>
+ <div id="playerChips" class="row" style="margin-top:10px"></div>
+ <p class="card-note">Players can be added only before the first round is saved (maximum 7). Adding players is locked after Round 1 is saved.</p>
+</section>
+
+<div id="playerCards" class="player-list"><div class="empty">Add players to start.</div></div>
+<div class="toolbar" style="margin-top:12px">
+ <div class="row" style="justify-content:center">
+  <button id="saveRound" disabled>Save round</button>
+ </div>
+ <p class="card-note">Once you have entered points for all players, save the round here.</p>
+</div>
+<section class="toolbar">
+ <div class="row" style="justify-content:space-between"><h2 style="margin:0">Round controls</h2><span class="small" id="roundLabel">Round 1</span></div>
+ <div class="row" style="margin-top:10px"><button class="secondary" id="resetRound">Reset this round</button><button class="secondary" id="undoRound">Undo last round</button><button class="secondary" id="closeGame">Close game</button><button class="secondary" id="newGame">New game</button></div>
+ <p class="card-note">Enter the result for every active player above, then save the round here. Use Show (0) for the round winner. Scores are added when you save.</p>
+</section>
+<section class="board-card">
+ <h2>Game overview</h2><div class="stats"><div class="stat"><b id="activeCount">0</b><span>ACTIVE</span></div><div class="stat"><b id="roundCount">0</b><span>ROUNDS</span></div><div class="stat"><b id="leader">—</b><span>LOWEST SCORE</span></div></div>
+ <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Player</th><th>Total</th><th>Drops-Rem</th><th>Rejoins</th><th>Status</th></tr></thead><tbody id="scoreTable"></tbody></table></div>
+ <p id="winnerText" class="small"></p>
+</section>
+<section class="history-card">
+ <div class="row" style="justify-content:space-between"><h2 style="margin:0">Round history</h2><button class="secondary" id="exportCsv">Export CSV</button></div><div id="history"><div class="empty">No rounds recorded yet.</div></div>
+</section>
+<p class="small" style="text-align:center">Saved automatically in this browser on this device.</p>
+</main><div id="toast" class="toast"></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),KEY='rummy-scoreboard-201-v3';
+let state={players:[],rounds:[],scoring:{drop:20,mdrop:40,full:80},closed:false,closeReason:null},draft=[],buttonChoice=[],draftRejoin=[];
+try{const raw=JSON.parse(localStorage.getItem(KEY));if(raw&&Array.isArray(raw.players)&&Array.isArray(raw.rounds))state=raw}catch(e){}
+state.scoring={drop:20,mdrop:40,full:80,...(state.scoring||{})};state.closed=!!state.closed;state.quitPlayers=Array.isArray(state.quitPlayers)?state.quitPlayers:[];
+// Recover orphaned/stale browser storage. A game cannot have saved rounds or be
+// closed when it contains no players; otherwise the Add Player controls lock out.
+if(state.players.length===0){
+ state.rounds=[];state.closed=false;state.closeReason=null;state.quitPlayers=[];
+ try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+}
+// Keep the persisted player cap and all parallel arrays consistent.
+state.players=state.players.slice(0,7);
+state.quitPlayers=state.players.map((p,i)=>!!state.quitPlayers[i]);
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){notify('Could not save locally. Export a CSV backup.')}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const totals=()=>state.players.map((p,i)=>state.rounds.reduce((n,r)=>n+(Number(r.scores[i])||0)+(Number(r.adjustments?.[i])||0),0));
+const isOut=i=>totals()[i]>=201;
+function notify(msg){const el=$('toast');el.textContent=msg;el.style.display='block';clearTimeout(notify.t);notify.t=setTimeout(()=>el.style.display='none',2300)}
+function ensureDraft(){draft=state.players.map((p,i)=>isOut(i)?null:undefined);buttonChoice=state.players.map(()=>null);draftRejoin=state.players.map(()=>false)}
+function projectedTotal(i){const base=totals()[i];return base+(Number(draft[i])||0)}
+// Return the winner's player index only after the game has a winner.
+function winnerPlayerIndex(){
+ const t=totals();
+ const active=state.players.map((p,i)=>i).filter(i=>t[i]<201);
+ if(!state.closed && active.length!==1)return null;
+ if(!active.length)return null;
+ return active.reduce((best,i)=>t[i]<t[best]?i:best,active[0]);
+}
+function choose(i,points){if(isOut(i))return;draft[i]=points;draftRejoin[i]=false;buttonChoice[i]=points;renderCards()}
+function quitPlayer(i){
+ if(state.closed)return notify('Game is closed');
+ if(totals()[i]<201)return notify('Only an OUT player can quit');
+ state.quitPlayers[i]=true;persist();render();notify(`${state.players[i]} has quit and is permanently OUT`);
+}
+function rejoinTargetFor(i,current=totals()){
+ // All players eliminated in the same saved round use one frozen snapshot.
+ // Do not let an earlier rejoin increase the target for the next player.
+ const last=state.rounds[state.rounds.length-1];
+ let highest=Number(last?.rejoinBaseScore);
+ if(!Number.isFinite(highest)){
+  const active=state.players.map((p,j)=>j).filter(j=>j!==i&&current[j]<201);
+  if(state.players.length<=2 || active.length<2)return null;
+  highest=Math.max(...active.map(j=>current[j]));
+ }
+ return highest+1;
+}
+function rejoinSavedPlayer(i){
+ const current=totals();
+ if(state.closed)return notify('Game is closed');
+ if(!state.rounds.length)return notify('Save a round before rejoining');
+ if(current[i]<201)return notify('This player is not OUT');
+ const target=rejoinTargetFor(i,current);
+ if(target===null)return notify('Rejoin is available only when more than two players are in the game and at least two remain active');
+ if(target>=180)return notify('Cannot rejoin: the calculated rejoining score must be below 180.');
+ const last=state.rounds[state.rounds.length-1];
+ if(!Array.isArray(last.adjustments))last.adjustments=state.players.map(()=>0);
+ while(last.adjustments.length<state.players.length)last.adjustments.push(0);
+ last.adjustments[i]=(Number(last.adjustments[i])||0)+(target-current[i]);
+ if(!Array.isArray(last.types))last.types=state.players.map(()=>null);
+ last.types[i]='R';
+ persist();ensureDraft();render();
+ notify(`${state.players[i]} rejoined at ${target} points`);
+}
+function renderCards(){
+ const t=totals();
+ $('playerCards').innerHTML=state.players.length?state.players.map((p,i)=>{
+  const eliminated=t[i]>=201,selected=draft[i],activeCount=t.filter(v=>v<201).length;
+  // Rejoin/Quit actions are offered only to players eliminated in the most recently saved round.
+  // Players who were already OUT before this round have null in last.scores and stay OUT without controls.
+  const lastRound=state.rounds[state.rounds.length-1];
+  const eliminatedThisRound=!!lastRound&&Array.isArray(lastRound.scores)&&lastRound.scores[i]!==null&&lastRound.scores[i]!==undefined;
+  const hasOutActions=eliminated&&eliminatedThisRound&&!state.closed&&!state.quitPlayers[i]&&state.players.length>2&&activeCount>=2;
+  const rejoinTarget=hasOutActions?rejoinTargetFor(i,t):null;
+  const canRejoin=hasOutActions&&rejoinTarget!==null&&rejoinTarget<180;
+  const dropsRemaining=Math.max(0,Math.floor((200-t[i])/state.scoring.drop));
+  const dropLimitReached=!eliminated&&dropsRemaining===0;
+  return `<article class="player-card"><div class="player-head"><div class="name-stack"><span class="player-name">${winnerPlayerIndex()===i?'🏆 ':''}${esc(p)}</span>${canRejoin?`<div class="out-actions"><button class="rejoin-btn" data-rejoin="${i}" type="button">↩ Rejoin</button><button class="quit-btn" data-quit="${i}" type="button">✕ Quit</button></div>`:state.quitPlayers[i]?'<span class="small">QUIT · permanently OUT</span>':''}</div><span class="score">Score: <strong>${t[i]}</strong></span></div>
+  <input class="score-input" id="custom${i}" type="number" min="2" max="80" step="1" placeholder="2–80" value="${selected===null||selected===undefined?'':selected}" ${eliminated||draftRejoin[i]||state.closed?'disabled':''} a25!important;vertical-align:middle;text-align:right;overflow-wrap:normal}
+.board-card th{font-size:12px;white-space:normal;color:#9fcaff}
+.board-card th:first-child,.board-card td:first-child{width:32%;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.board-card th:nth-child(2),.board-card td:nth-child(2){width:15%}
+.board-card th:nth-child(3),.board-card td:nth-child(3){width:22%}
+.board-card th:nth-child(4),.board-card td:nth-child(4){width:15%}
+.board-card th:nth-child(5),.board-card td:nth-child(5){width:16%}
+.board-card tbody tr{height:auto!important;min-height:0!important}
+.board-card tbody td{border-bottom:1px solid #344253}
+.board-card .out{font-size:11px;padding:3px 7px;border-radius:7px}
+@media(max-width:430px){
+ .board-card{padding:10px}
+ .board-card .stats{gap:6px}
+ .board-card .stat{padding:8px 6px;min-height:66px}
+ .board-card .stat b{font-size:20px}
+ .board-card .stat span{font-size:9px}
+ .board-card th,.board-card td{padding:8px 4px!important;font-size:11px}
+ .board-card th{font-size:10px}
+ .board-card th:first-child,.board-card td:first-child{width:30%}
+ .board-card th:nth-child(2),.board-card td:nth-child(2){width:15%}
+ .board-card th:nth-child(3),.board-card td:nth-child(3){width:22%}
+ .board-card th:nth-child(4),.board-card td:nth-child(4){width:15%}
+ .board-card th:nth-child(5),.board-card td:nth-child(5){width:18%}
+}
+</style></head>
+<body>
+<header><div class="top"><div class="brand">♠ RUMMY SCOREBOARD</div><span class="tag">13 CARDS · 201 POINTS</span></div><h1>Game score</h1><p class="sub">Tap a scoring button for each player. Players are automatically marked OUT after crossing 201 points.</p></header>
+<main>
+<section class="toolbar">
+ <h2>Players</h2>
  <div class="row"><div class="field"><label>PLAYER NAME</label><input id="playerName" maxlength="22" placeholder="Add player name"></div><button class="add" id="addPlayer" type="button" onclick="window.rummyAddPlayer && window.rummyAddPlayer()" disabled>+ Add player</button></div>
  <div id="playerChips" class="row" style="margin-top:10px"></div>
  <p class="card-note">Players can be added only before the first round is saved (maximum 7). Adding players is locked after Round 1 is saved.</p>
