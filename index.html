@@ -160,6 +160,15 @@ const $=id=>document.getElementById(id),KEY='rummy-scoreboard-201-v3';
 let state={players:[],rounds:[],scoring:{drop:20,mdrop:40,full:80},closed:false,closeReason:null},draft=[],buttonChoice=[],draftRejoin=[];
 try{const raw=JSON.parse(localStorage.getItem(KEY));if(raw&&Array.isArray(raw.players)&&Array.isArray(raw.rounds))state=raw}catch(e){}
 state.scoring={drop:20,mdrop:40,full:80,...(state.scoring||{})};state.closed=!!state.closed;state.quitPlayers=Array.isArray(state.quitPlayers)?state.quitPlayers:[];
+// Recover orphaned/stale browser storage. A game cannot have saved rounds or be
+// closed when it contains no players; otherwise the Add Player controls lock out.
+if(state.players.length===0){
+ state.rounds=[];state.closed=false;state.closeReason=null;state.quitPlayers=[];
+ try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+}
+// Keep the persisted player cap and all parallel arrays consistent.
+state.players=state.players.slice(0,7);
+state.quitPlayers=state.players.map((p,i)=>!!state.quitPlayers[i]);
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){notify('Could not save locally. Export a CSV backup.')}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const totals=()=>state.players.map((p,i)=>state.rounds.reduce((n,r)=>n+(Number(r.scores[i])||0)+(Number(r.adjustments?.[i])||0),0));
@@ -224,8 +233,4 @@ function renderCards(){
   const dropsRemaining=Math.max(0,Math.floor((200-t[i])/state.scoring.drop));
   const dropLimitReached=!eliminated&&dropsRemaining===0;
   return `<article class="player-card"><div class="player-head"><div class="name-stack"><span class="player-name">${winnerPlayerIndex()===i?'🏆 ':''}${esc(p)}</span>${canRejoin?`<div class="out-actions"><button class="rejoin-btn" data-rejoin="${i}" type="button">↩ Rejoin</button><button class="quit-btn" data-quit="${i}" type="button">✕ Quit</button></div>`:state.quitPlayers[i]?'<span class="small">QUIT · permanently OUT</span>':''}</div><span class="score">Score: <strong>${t[i]}</strong></span></div>
-  <input class="score-input" id="custom${i}" type="number" min="2" max="80" step="1" placeholder="2–80" value="${selected===null||selected===undefined?'':selected}" ${eliminated||draftRejoin[i]||state.closed?'disabled':''} aria-label="Points for ${esc(p)}">
-  <div class="actions">
-   <button class="show ${buttonChoice[i]===0 ? 'selected' : ''}" data-p="${i}" data-v="0" ${eliminated||state.closed?'disabled':''}>Show</button>
-   <button class="drop ${buttonChoice[i]===state.scoring.drop ? 'selected' : ''}" data-p="${i}" data-v="${state.scoring.drop}" ${eliminated||dropLimitReached||state.closed?'disabled':''}>Drop<br>${state.scoring.drop}</button>
-   <button class="mdrop ${buttonChoice[i]===state.scoring.mdrop ? 'selected' : 
+  <input class="score-input" id="custom${i}" type="number" min="2" max="80" step="1" placeholder="2–80" value="${selected===null||selected===undefined?'':selected}" ${eliminated||draftRejoin[i]||state.closed?'disabl
